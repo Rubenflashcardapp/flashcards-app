@@ -1,0 +1,1203 @@
+<div id="root"></div>
+
+<style>
+  #root, #root * { box-sizing: border-box; }
+  #root {
+    --bg:#0E1317; --surface:#171F26; --ink:#E9EFF3; --muted:#8A9BA8; --line:#28343E;
+    --accent:#4FB6BC; --accentSoft:rgba(79,182,188,.13);
+    --good:#4FA97F; --warn:#D3A24B; --bad:#D9695C;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.32);
+    --sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, sans-serif;
+    --serif: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --fq: 19px;   /* question size, scaled up on tablet */
+    --fa: 18px;   /* answer size */
+    background: var(--bg); color: var(--ink); font-family: var(--sans);
+    min-height: 100vh; margin: 0;
+    -webkit-text-size-adjust: 100%;
+  }
+  #root.light {
+    --bg:#F3F6F7; --surface:#FFFFFF; --ink:#101820; --muted:#66798A; --line:#E0E7EB;
+    --accent:#12666E; --accentSoft:rgba(18,102,110,.09);
+    --good:#2E7D5B; --warn:#A9761B; --bad:#B54438;
+    --shadow:0 1px 2px rgba(16,24,32,.05), 0 8px 24px rgba(16,24,32,.07);
+  }
+  .wrap {
+    max-width: 760px; margin: 0 auto;
+    padding: calc(20px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+             calc(72px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+  }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+          box-shadow: var(--shadow); padding: 18px; }
+  .btn { font-family: var(--sans); font-size: 14px; font-weight: 500; padding: 12px 18px;
+         min-height: 44px; border-radius: 10px; cursor: pointer; background: transparent;
+         color: var(--ink); border: 1px solid var(--line);
+         transition: transform .12s ease, opacity .12s ease; }
+  .btn:active { transform: scale(.97); }
+  .btn.solid { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+  .btn.ghost { border-color: transparent; color: var(--muted); }
+  .btn.danger { color: var(--bad); border-color: var(--bad); }
+  .btn:disabled { opacity: .42; cursor: default; }
+  .btn.full { width: 100%; }
+  .btn.mini { min-height: 34px; padding: 6px 11px; font-size: 12px; }
+  .tag { font-family: var(--mono); font-size: 11px; padding: 3px 8px; border-radius: 6px;
+         background: var(--bg); color: var(--muted); border: 1px solid var(--line); white-space: nowrap; }
+  .lbl { font-family: var(--mono); font-size: 13px; color: var(--muted); font-weight: 500;
+         margin: 0 0 12px; letter-spacing: .03em; }
+  .sub { font-size: 12.5px; color: var(--muted); margin: 0 0 14px; line-height: 1.5; }
+  input, textarea, select { font-family: var(--sans); font-size: 16px; padding: 11px 12px;
+    border-radius: 10px; background: var(--bg); border: 1px solid var(--line); color: var(--ink); width: 100%; }
+  input[type=checkbox] { width: 20px; height: 20px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .flip-outer { perspective: 1600px; }
+  .flip-inner { transition: transform .5s cubic-bezier(.4,.05,.2,1); transform-style: preserve-3d;
+                position: relative; min-height: 300px; }
+  .flip-inner.flipped { transform: rotateY(180deg); }
+  .face { backface-visibility: hidden; -webkit-backface-visibility: hidden; background: var(--surface);
+          border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow);
+          padding: 24px; min-height: 300px; display: flex; flex-direction: column; }
+  .face.back { transform: rotateY(180deg); position: absolute; inset: 0; border-color: var(--accent); }
+  /* answers and questions keep their line breaks — list items stay on separate lines */
+  .txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .rise { animation: rise .34s cubic-bezier(.2,.7,.3,1) both; }
+  @keyframes rise { from { opacity:0; transform: translateY(10px);} to { opacity:1; transform:none; } }
+  .bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+  .bar > i { display:block; height:100%; transition: width .6s cubic-bezier(.4,0,.2,1); }
+  .row { display: flex; align-items: center; gap: 14px; }
+  .deckrow { cursor: pointer; min-height: 44px; }
+  .deckrow:hover { border-color: var(--accent); }
+  .tabs { display:flex; gap:4px; margin-bottom:18px; overflow-x:auto; padding-bottom:2px;
+          -webkit-overflow-scrolling: touch; }
+  .tabs button { padding:11px 16px; min-height:44px; border-radius:9px; font-size:13.5px; cursor:pointer;
+    white-space:nowrap; background:transparent; color:var(--muted); border:1px solid transparent; font-weight:500; }
+  .tabs button.on { background: var(--accentSoft); color: var(--accent); border-color: var(--accent); font-weight:600; }
+  .grades { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+  .grades button { padding:16px 4px; min-height:52px; border-radius:10px; cursor:pointer; font-size:14px;
+    font-weight:600; background:transparent; }
+  pre.fmt { font-family: var(--mono); font-size:11.5px; background: var(--bg); border:1px solid var(--line);
+    border-radius:10px; padding:12px; color: var(--muted); overflow-x:auto; margin:0 0 12px; }
+  .qt { font-family: var(--serif); }
+  .cimg { display:block; max-width:100%; border-radius:10px; border:1px solid var(--line);
+          margin-top:14px; object-fit:contain; background:var(--bg); }
+  .cimg.study { max-height:240px; margin-inline:auto; }
+  .cimg.thumb { width:56px; height:56px; object-fit:cover; margin:0; flex:none; }
+  .cimg.prev { max-height:130px; margin-top:0; }
+  .imgph { display:grid; place-items:center; height:110px; border:1px dashed var(--line);
+           border-radius:10px; color:var(--muted); font-size:11px; font-family:var(--mono); margin-top:14px; }
+  .imgrow { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px; }
+  .pick { font-size:12.5px; color:var(--accent); cursor:pointer; border:1px dashed var(--line);
+          padding:11px 14px; min-height:44px; border-radius:9px; display:inline-flex; align-items:center; }
+  .pick:hover { border-color:var(--accent); }
+  .pick input { display:none; }
+  .toast { position: fixed; left:16px; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:50;
+    max-width:520px; margin:0 auto; background: var(--surface); border:1px solid var(--bad); color: var(--bad);
+    border-radius:12px; padding:14px 16px; font-size:13px; box-shadow: var(--shadow); }
+
+  /* ---- iPad portrait and up ---- */
+  @media (min-width: 700px) {
+    #root { --fq: 23px; --fa: 21px; }
+    .wrap { max-width: 880px; padding-top: calc(28px + env(safe-area-inset-top)); }
+    .card { padding: 22px; border-radius: 16px; }
+    .face { padding: 34px; min-height: 380px; border-radius: 16px; }
+    .flip-inner { min-height: 380px; }
+    .btn { font-size: 15px; }
+    .tabs button { font-size: 15px; padding: 12px 20px; }
+    .grades button { font-size: 15.5px; padding: 20px 6px; min-height: 60px; }
+    .sub { font-size: 13.5px; }
+    .cimg.study { max-height: 320px; }
+  }
+  /* ---- iPad landscape / large ---- */
+  @media (min-width: 1000px) {
+    .wrap { max-width: 980px; }
+    .face { min-height: 440px; }
+    .flip-inner { min-height: 440px; }
+    .deckgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flip-inner { transition: none !important; } .rise { animation: none !important; }
+    .bar > i, circle { transition: none !important; }
+  }
+</style>
+
+<script>
+(function () {
+  "use strict";
+  const root = document.getElementById("root");
+  const IDX = "rr-index-v3";
+  const dkey = id => "rr-deck-" + id + "-v3";
+
+  // Lock the viewport so grading taps can't trigger double-tap zoom on iPad.
+  (function viewport() {
+    let m = document.querySelector('meta[name="viewport"]');
+    if (!m) { m = document.createElement("meta"); m.name = "viewport"; document.head.appendChild(m); }
+    m.content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover";
+  })();
+
+  /* ── storage ─────────────────────────────────────────── */
+  /* ── storage adapter ─────────────────────────────────────
+     Three possible backends, chosen at boot by actually testing a write:
+       claude — window.storage, available in a published artifact
+       local  — browser localStorage, used when this runs as a normal web page
+       none   — nothing persists; the UI says so plainly
+     The app no longer assumes window.storage works just because it exists. */
+  const BK = { name: "none" };
+
+  async function detectBackend() {
+    if (typeof window.storage !== "undefined" && window.storage && typeof window.storage.set === "function") {
+      const probe = "rr-probe-" + Math.random().toString(36).slice(2, 8);
+      try {
+        const r = await window.storage.set(probe, "1", false);
+        if (r) {
+          try { await window.storage.delete(probe, false); } catch (e) { }
+          return "claude";
+        }
+      } catch (e) { /* falls through to localStorage */ }
+    }
+    try {
+      const p = "rr-probe";
+      window.localStorage.setItem(p, "1");
+      window.localStorage.removeItem(p);
+      return "local";
+    } catch (e) { }
+    return "none";
+  }
+
+  async function sget(k) {
+    try {
+      if (BK.name === "claude") { const r = await window.storage.get(k, false); return r ? JSON.parse(r.value) : null; }
+      if (BK.name === "local") { const v = window.localStorage.getItem(k); return v ? JSON.parse(v) : null; }
+    } catch (e) { }
+    return null;
+  }
+  async function sset(k, v) {
+    try {
+      if (BK.name === "claude") {
+        const r = await window.storage.set(k, JSON.stringify(v), false);
+        return r ? { ok: true } : { ok: false, err: "write rejected (empty response)" };
+      }
+      if (BK.name === "local") { window.localStorage.setItem(k, JSON.stringify(v)); return { ok: true }; }
+      return { ok: false, err: "no storage backend available on this page" };
+    } catch (e) {
+      return { ok: false, err: (e && e.message) ? e.message : String(e) };
+    }
+  }
+  async function sdel(k) {
+    try {
+      if (BK.name === "claude") await window.storage.delete(k, false);
+      else if (BK.name === "local") window.localStorage.removeItem(k);
+    } catch (e) { }
+  }
+
+  /* ── helpers ─────────────────────────────────────────── */
+  const iso = d => d.toISOString().slice(0, 10);
+  const today = () => iso(new Date());
+  const addDays = (s, n) => { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+  const dbet = (a, b) => Math.round((new Date(b + "T00:00:00") - new Date(a + "T00:00:00")) / 86400000);
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  const norm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const nstate = () => ({ ease: 2.5, interval: 0, due: today(), reps: 0, lapses: 0, seen: false, reviews: [] });
+
+  /* ── images ──────────────────────────────────────────── */
+  const ikey = id => "rr-img-" + id;
+  const IMG = {};
+
+  async function imgLoad(id) {
+    if (IMG[id] !== undefined) return IMG[id];
+    const v = await sget(ikey(id));
+    IMG[id] = v && v.d ? v.d : null;
+    return IMG[id];
+  }
+  async function imgSave(dataUrl) {
+    const id = uid();
+    const r = await sset(ikey(id), { d: dataUrl });
+    if (!r.ok) { S.toast = "Couldn't save image — " + r.err; return null; }
+    IMG[id] = dataUrl;
+    return id;
+  }
+  function imgDrop(id) {
+    if (!id) return;
+    delete IMG[id];
+    sdel(ikey(id));
+  }
+
+  function processFile(file, cb) {
+    if (!file || !/^image\//.test(file.type)) return;
+    const fr = new FileReader();
+    fr.onload = () => {
+      const im = new Image();
+      im.onload = () => {
+        const max = 1200;
+        let w = im.width, h = im.height;
+        if (w > max || h > max) { const r = Math.min(max / w, max / h); w = Math.round(w * r); h = Math.round(h * r); }
+        const cv = document.createElement("canvas");
+        cv.width = w; cv.height = h;
+        const cx = cv.getContext("2d");
+        cx.fillStyle = "#fff"; cx.fillRect(0, 0, w, h);
+        cx.drawImage(im, 0, 0, w, h);
+        try { cb(cv.toDataURL("image/jpeg", 0.78)); } catch (e) { }
+      };
+      im.onerror = () => { };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  }
+
+  const imgTag = (id, cls) => id
+    ? '<img class="cimg ' + cls + '" data-img="' + id + '" alt="card image" style="display:none">' +
+      '<div class="imgph" data-ph="' + id + '">loading image…</div>'
+    : "";
+
+  async function fillImages() {
+    const nodes = root.querySelectorAll("img[data-img]");
+    for (const n of nodes) {
+      const id = n.getAttribute("data-img");
+      const d = await imgLoad(id);
+      const ph = root.querySelector('[data-ph="' + id + '"]');
+      if (d) { n.src = d; n.style.display = "block"; if (ph) ph.remove(); }
+      else if (ph) ph.textContent = "image missing";
+    }
+  }
+
+  function schedule(st, g, examDate, clamp) {
+    const q = [1, 3, 4, 5][g];
+    const s = Object.assign({}, st, { reviews: st.reviews.concat([{ d: today(), g: g }]), seen: true });
+    if (q < 3) { s.reps = 0; s.interval = 0; s.lapses += 1; s.due = today(); }
+    else {
+      s.reps += 1;
+      if (s.reps === 1) s.interval = 1;
+      else if (s.reps === 2) s.interval = 6;
+      else s.interval = Math.round(s.interval * s.ease);
+      if (g === 1) s.interval = Math.max(1, Math.round(s.interval * 0.7));
+      if (clamp && examDate) {
+        const left = dbet(today(), examDate) - 1;
+        if (left >= 1) s.interval = Math.min(s.interval, left);
+      }
+      s.due = addDays(today(), s.interval);
+    }
+    s.ease = Math.max(1.3, s.ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02)));
+    return s;
+  }
+
+  /* ── import parser ───────────────────────────────────────
+     Line-based, not regex-with-lookahead. The old version used a
+     multiline `$`, which made the lazy capture stop at the first
+     newline and silently truncated every list answer to one item. */
+  function parseImport(text) {
+    const blocks = text.split(/^\s*---\s*$/m).map(b => b.trim()).filter(Boolean);
+    const cards = [], errors = [];
+    blocks.forEach((b, i) => {
+      const f = {};
+      let cur = null;
+      b.split(/\r?\n/).forEach(line => {
+        const m = line.match(/^([QATPSF]):[ \t]?(.*)$/);
+        if (m) { cur = m[1]; f[cur] = f[cur] === undefined ? m[2] : f[cur] + "\n" + m[2]; }
+        else if (cur !== null) { f[cur] += "\n" + line; }
+      });
+      const g = k => (f[k] === undefined ? "" : f[k].replace(/\s+$/, ""));
+      const front = g("Q"), back = g("A");
+      if (!front || !back) { errors.push("Card " + (i + 1) + ": missing Q or A line"); return; }
+      cards.push({ id: uid(), front: front, back: back, tag: g("T") || "Untagged",
+        priority: (g("P") || "normal").toLowerCase(), source: g("S"),
+        flagged: /^(y|yes|true|1)$/i.test(g("F")), created: today(), imgF: null, imgB: null });
+    });
+    return { cards: cards, errors: errors };
+  }
+
+  const STARTERS = [
+    { name: "Gynaecology", examDate: "2026-09-04", newPerDay: 25 },
+    { name: "Obstetrics", examDate: "2026-09-04", newPerDay: 20 },
+    { name: "Internal Medicine", examDate: "", newPerDay: 20 },
+    { name: "Paediatrics", examDate: "", newPerDay: 20 },
+    { name: "Surgery", examDate: "", newPerDay: 20 },
+    { name: "Psychiatry", examDate: "", newPerDay: 20 }
+  ];
+
+  /* ── state ───────────────────────────────────────────── */
+  const S = {
+    theme: "dark", index: null, decks: {}, route: "home", deckId: null, tab: "study",
+    session: null, cram: false, cramTag: "all", flipped: false,
+    q: "", tagFilter: "all", editing: null, toast: "", adding: false, msg: null, exportText: "",
+    pend: {}, confirming: null
+  };
+  const timers = {};
+  const dirty = {};
+  let lastSync = null, syncing = false;
+
+  async function reloadAll(force) {
+    if (syncing) return;
+    if (Object.keys(dirty).length) { S.toast = "Still saving — try refreshing again in a moment"; render(); return; }
+    if (S.session && !S.session.done && !force) return;
+    syncing = true;
+    const ix = await sget(IDX);
+    if (ix) {
+      S.index = ix;
+      S.theme = ix.theme || S.theme;
+      const next = {};
+      for (const d of ix.decks) next[d.id] = (await sget(dkey(d.id))) || { cards: [], states: {} };
+      S.decks = next;
+      if (S.deckId && !ix.decks.some(d => d.id === S.deckId)) { S.route = "home"; S.deckId = null; }
+    }
+    lastSync = new Date();
+    syncing = false;
+    render();
+  }
+
+  function saveIndex() {
+    dirty.idx = 1;
+    clearTimeout(timers.idx);
+    timers.idx = setTimeout(async () => {
+      const r = await sset(IDX, S.index);
+      delete dirty.idx;
+      if (!r.ok) { S.toast = "Couldn't save deck list — " + r.err; render(); }
+      else lastSync = new Date();
+    }, 400);
+  }
+  function saveDeck(id) {
+    dirty[id] = 1;
+    clearTimeout(timers[id]);
+    timers[id] = setTimeout(async () => {
+      const r = await sset(dkey(id), S.decks[id]);
+      delete dirty[id];
+      if (!r.ok) { S.toast = "Couldn't save cards — " + r.err; render(); }
+      else lastSync = new Date();
+    }, 400);
+  }
+
+  const meta = () => S.index.decks.find(d => d.id === S.deckId);
+  const data = () => S.decks[S.deckId] || { cards: [], states: {} };
+
+  function summary(d) {
+    const dd = S.decks[d.id] || { cards: [], states: {} }, t = today();
+    let due = 0, fresh = 0, seen = 0;
+    dd.cards.forEach(c => {
+      const s = dd.states[c.id] || nstate();
+      if (!s.seen) fresh++; else { seen++; if (s.due <= t) due++; }
+    });
+    return { total: dd.cards.length, due: due, fresh: fresh, seen: seen,
+             days: d.examDate ? dbet(t, d.examDate) : null };
+  }
+
+  function bumpStreak() {
+    const t = today(), s = S.index.streak || { count: 0, last: null, history: [] };
+    if (s.last === t) return;
+    const count = s.last === addDays(t, -1) ? s.count + 1 : 1;
+    S.index.streak = { count: count, last: t, history: (s.history || []).concat([t]).slice(-140) };
+    saveIndex();
+  }
+
+  function ring(value, max, size, stroke, color, label) {
+    const r = (size - stroke) / 2, c = 2 * Math.PI * r;
+    const pct = max > 0 ? Math.min(1, value / max) : 0;
+    return '<svg width="' + size + '" height="' + size + '" style="display:block;flex:none">' +
+      '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="var(--line)" stroke-width="' + stroke + '"/>' +
+      '<circle cx="' + size / 2 + '" cy="' + size / 2 + '" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="' + stroke +
+      '" stroke-dasharray="' + c + '" stroke-dashoffset="' + c * (1 - pct) + '" stroke-linecap="round" transform="rotate(-90 ' + size / 2 + ' ' + size / 2 + ')"' +
+      ' style="transition:stroke-dashoffset .6s cubic-bezier(.4,0,.2,1)"/>' +
+      (label !== undefined ? '<text x="50%" y="50%" text-anchor="middle" dominant-baseline="central" font-size="' +
+        (size * 0.3) + '" font-family="var(--mono)" fill="' + color + '">' + esc(label) + '</text>' : '') + '</svg>';
+  }
+
+  /* ── actions ─────────────────────────────────────────── */
+  const A = {
+    refresh() { reloadAll(true); },
+    theme() { S.theme = S.theme === "dark" ? "light" : "dark"; S.index.theme = S.theme; saveIndex(); render(); },
+    go(r, id) { S.route = r; S.deckId = id || null; S.tab = "study"; S.session = null; S.q = ""; S.tagFilter = "all"; S.exportText = ""; S.confirming = null; S.msg = null; render(); },
+    tab(t) { S.tab = t; S.msg = null; S.editing = null; S.exportText = ""; S.pend = {}; S.confirming = null; render(); },
+    addDeck() { S.adding = true; render(); },
+    cancelAdd() { S.adding = false; render(); },
+    createDeck() {
+      const el = document.getElementById("newDeckName");
+      const name = (el && el.value || "").trim(); if (!name) return;
+      const id = uid();
+      S.decks[id] = { cards: [], states: {} };
+      S.index.decks.push({ id: id, name: name, examDate: "", clamp: true, newPerDay: 20 });
+      S.adding = false; saveIndex(); saveDeck(id); render();
+    },
+    setMeta(k, v) {
+      const m = meta(); if (!m) return;
+      m[k] = v; saveIndex();
+      if (k !== "name") render();
+    },
+    setCram(v) { S.cram = v; render(); },
+    setCramTag(v) { S.cramTag = v; },
+
+    start() {
+      const d = data(), m = meta(), t = today();
+      const st = c => d.states[c.id] || nstate();
+      let pool;
+      if (S.cram) {
+        pool = d.cards.filter(c => S.cramTag === "all" || c.tag === S.cramTag).slice();
+        pool.sort(() => Math.random() - .5);
+      } else {
+        const due = d.cards.filter(c => st(c).seen && st(c).due <= t);
+        const fresh = d.cards.filter(c => !st(c).seen).slice(0, m.newPerDay);
+        pool = due.concat(fresh);
+        const days = m.examDate ? dbet(t, m.examDate) : null;
+        if (days !== null && days <= 7) {
+          const pr = { high: 0, normal: 1, low: 2 };
+          pool.sort((a, b) => (pr[a.priority] === undefined ? 1 : pr[a.priority]) - (pr[b.priority] === undefined ? 1 : pr[b.priority])
+            || st(b).lapses - st(a).lapses || st(a).ease - st(b).ease);
+        } else pool.sort(() => Math.random() - .5);
+      }
+      if (!pool.length) return;
+      S.session = { queue: pool, i: 0, log: [], cram: S.cram };
+      S.flipped = false; render();
+    },
+    flip() {
+      S.flipped = true;
+      const el = document.getElementById("flipInner");
+      if (el) el.classList.add("flipped");
+      const g = document.getElementById("gradeRow");
+      if (g) g.style.display = "block";
+    },
+    grade(g) {
+      const ss = S.session; if (!ss) return;
+      const card = ss.queue[ss.i]; if (!card) return;
+      const m = meta(), d = data();
+      if (!ss.cram) {
+        d.states[card.id] = schedule(d.states[card.id] || nstate(), g, m.examDate, m.clamp);
+        saveDeck(S.deckId);
+      }
+      ss.log.push({ card: card, g: g });
+      if (g === 0 && !ss.cram) ss.queue.push(card);
+      ss.i++;
+      S.flipped = false;
+      if (ss.i >= ss.queue.length) { bumpStreak(); ss.done = true; }
+      render();
+    },
+    endSession() {
+      const ss = S.session;
+      if (ss && ss.log.length) { bumpStreak(); ss.done = true; }
+      else S.session = null;
+      render();
+    },
+    closeSummary() { S.session = null; render(); },
+    again() { S.session = null; A.start(); },
+
+    /* Import now REPAIRS as well as adds. A card whose question already
+       exists has its answer, tag, priority and source updated in place —
+       review history untouched. That is what lets a corrected batch fix
+       cards that were imported truncated. */
+    doImport() {
+      const el = document.getElementById("importBox");
+      const text = el ? el.value : ""; if (!text.trim()) return;
+      const res = parseImport(text);
+      const d = data();
+      const byFront = {};
+      d.cards.forEach(c => byFront[norm(c.front)] = c);
+      let added = 0, updated = 0, same = 0;
+      res.cards.forEach(c => {
+        const match = byFront[norm(c.front)];
+        if (match) {
+          const changed = match.back !== c.back || match.tag !== c.tag ||
+                          match.priority !== c.priority || match.source !== c.source;
+          match.back = c.back; match.tag = c.tag;
+          match.priority = c.priority; match.source = c.source; match.flagged = c.flagged;
+          if (changed) updated++; else same++;
+        } else { d.cards.push(c); byFront[norm(c.front)] = c; added++; }
+      });
+      if (added || updated) saveDeck(S.deckId);
+      S.msg = { added: added, updated: updated, same: same, errors: res.errors };
+      render();
+    },
+    async addOne() {
+      const g = id => { const e = document.getElementById(id); return e ? e.value : ""; };
+      const front = g("nFront").trim(), back = g("nBack").trim();
+      if (!front || !back) return;
+      const d = data();
+      let imgF = null, imgB = null;
+      if (S.pend.n_f && S.pend.n_f !== "REMOVE") imgF = await imgSave(S.pend.n_f);
+      if (S.pend.n_b && S.pend.n_b !== "REMOVE") imgB = await imgSave(S.pend.n_b);
+      d.cards.push({ id: uid(), front: front, back: back, tag: g("nTag").trim() || "Untagged",
+        priority: g("nPri"), source: g("nSrc").trim(), flagged: false, created: today(),
+        imgF: imgF, imgB: imgB });
+      delete S.pend.n_f; delete S.pend.n_b;
+      saveDeck(S.deckId); S.msg = { added: 1, updated: 0, same: 0, errors: [] }; render();
+    },
+    pick(slot, input) {
+      const f = input && input.files && input.files[0];
+      if (!f) return;
+      processFile(f, d => { S.pend[slot] = d; render(); });
+    },
+    clearImg(slot) { S.pend[slot] = "REMOVE"; render(); },
+    undoImg(slot) { delete S.pend[slot]; render(); },
+    search(v) { S.q = v; renderBody(); },
+    filter(v) { S.tagFilter = v; render(); },
+    edit(id) { S.editing = id; S.pend = {}; render(); },
+    cancelEdit() { S.editing = null; S.pend = {}; render(); },
+    async saveEdit(id) {
+      const g = k => { const e = document.getElementById(k); return e ? e.value : ""; };
+      const fl = document.getElementById("eFlag");
+      const d = data();
+      const card = d.cards.find(c => c.id === id);
+      let imgF = card.imgF || null, imgB = card.imgB || null;
+      if (S.pend.e_f === "REMOVE") { imgDrop(imgF); imgF = null; }
+      else if (S.pend.e_f) { imgDrop(imgF); imgF = await imgSave(S.pend.e_f); }
+      if (S.pend.e_b === "REMOVE") { imgDrop(imgB); imgB = null; }
+      else if (S.pend.e_b) { imgDrop(imgB); imgB = await imgSave(S.pend.e_b); }
+      d.cards = d.cards.map(c => c.id === id ? Object.assign({}, c, {
+        front: g("eFront"), back: g("eBack"), tag: g("eTag").trim() || "Untagged",
+        priority: g("ePri"), flagged: !!(fl && fl.checked), imgF: imgF, imgB: imgB
+      }) : c);
+      delete S.pend.e_f; delete S.pend.e_b;
+      saveDeck(S.deckId); S.editing = null; render();
+    },
+    del(id) {
+      if (S.confirming !== id) { S.confirming = id; render(); return; }
+      const d = data();
+      const c = d.cards.find(x => x.id === id);
+      if (c) { imgDrop(c.imgF); imgDrop(c.imgB); }
+      d.cards = d.cards.filter(x => x.id !== id);
+      delete d.states[id];
+      S.confirming = null;
+      saveDeck(S.deckId); render();
+    },
+    cancelDel() { S.confirming = null; render(); },
+    delDeck() {
+      if (S.confirming !== "deck") { S.confirming = "deck"; render(); return; }
+      const d = data();
+      d.cards.forEach(c => { imgDrop(c.imgF); imgDrop(c.imgB); });
+      S.index.decks = S.index.decks.filter(x => x.id !== S.deckId);
+      delete S.decks[S.deckId];
+      sdel(dkey(S.deckId));
+      S.confirming = null;
+      saveIndex(); A.go("home");
+    },
+
+    /* Single restore path. The previous build rendered two panels that
+       shared an id, so only the first was ever reachable. */
+    restore() {
+      const el = document.getElementById("restoreBox");
+      const raw = el ? el.value.trim() : "";
+      if (!raw) return;
+      let obj;
+      try { obj = JSON.parse(raw); }
+      catch (e) { S.msg = { added: 0, updated: 0, same: 0, errors: ["That isn't valid backup text — copy the whole thing, including the outer braces."] }; render(); return; }
+      if (!obj || !Array.isArray(obj.cards)) {
+        S.msg = { added: 0, updated: 0, same: 0, errors: ["No cards found in that backup."] }; render(); return;
+      }
+      const d = data();
+      const byFront = {};
+      d.cards.forEach(c => byFront[norm(c.front)] = c);
+      let added = 0, updated = 0, hist = 0;
+      obj.cards.forEach(inc => {
+        const incState = (obj.states && obj.states[inc.id]) || null;
+        const match = byFront[norm(inc.front)];
+        if (match) {
+          const cur = d.states[match.id];
+          const curN = cur ? cur.reviews.length : 0;
+          const incN = incState ? incState.reviews.length : 0;
+          if (incState && incN >= curN) { d.states[match.id] = incState; hist++; }
+          match.back = inc.back; match.tag = inc.tag;
+          match.priority = inc.priority; match.source = inc.source; match.flagged = !!inc.flagged;
+          updated++;
+        } else {
+          const id = uid();
+          const c = { id: id, front: inc.front, back: inc.back, tag: inc.tag || "Untagged",
+            priority: inc.priority || "normal", source: inc.source || "", flagged: !!inc.flagged,
+            created: inc.created || today(), imgF: null, imgB: null };
+          d.cards.push(c); byFront[norm(c.front)] = c;
+          if (incState) d.states[id] = incState;
+          added++;
+        }
+      });
+      if (obj.meta && !meta().examDate && obj.meta.examDate) A.setMeta("examDate", obj.meta.examDate);
+      saveDeck(S.deckId);
+      S.msg = { added: added, updated: updated, same: 0,
+        errors: hist ? ["Review history restored for " + hist + " cards."] : [] };
+      render();
+    },
+
+    async storageCheck() {
+      const out = [];
+      out.push("active backend: " + BK.name);
+      out.push("window.storage present: " + (typeof window.storage !== "undefined" && window.storage ? "yes" : "NO"));
+      try { window.localStorage.setItem("rr-probe", "1"); window.localStorage.removeItem("rr-probe"); out.push("localStorage: usable"); }
+      catch (e) { out.push("localStorage: BLOCKED — " + ((e && e.message) ? e.message : String(e))); }
+      const k = "rr-selftest-" + uid();
+      const variants = [
+        ["set(key, value, false)", () => window.storage.set(k, JSON.stringify({ a: 1 }), false)],
+        ["set(key, value, true)", () => window.storage.set(k + "s", JSON.stringify({ a: 1 }), true)],
+        ["set(key, value)  [no shared]", () => window.storage.set(k + "n", JSON.stringify({ a: 1 }))]
+      ];
+      for (const [label, fn] of variants) {
+        try { const r = await fn(); out.push(label + " → " + (r ? "OK" : "rejected (empty response)")); }
+        catch (e) { out.push(label + " → THREW: " + ((e && e.message) ? e.message : String(e))); }
+      }
+      try { const r = await window.storage.get(k, false); out.push("get(key, false) → " + (r ? "OK, value " + r.value : "null")); }
+      catch (e) { out.push("get(key, false) → THREW: " + ((e && e.message) ? e.message : String(e))); }
+      sdel(k); sdel(k + "s"); sdel(k + "n");
+      S.exportText = out.join("\n");
+      render();
+    },
+    exportStats() { S.exportText = buildExport(false); render(); },
+    exportBackup() { S.exportText = buildExport(true); render(); },
+    copyOut() {
+      const ta = document.getElementById("exportArea");
+      if (!ta) return;
+      ta.select();
+      try { navigator.clipboard.writeText(ta.value); } catch (e) { }
+      try { document.execCommand("copy"); } catch (e) { }
+    },
+    dismiss() { S.toast = ""; render(); }
+  };
+  window.__RR = A;
+
+  function buildExport(full) {
+    const m = meta(), d = data();
+    if (full) return JSON.stringify({ meta: m, cards: d.cards, states: d.states }, null, 1);
+    const st = c => d.states[c.id] || nstate();
+    const stats = {};
+    d.cards.forEach(c => {
+      const s = st(c);
+      if (!stats[c.tag]) stats[c.tag] = { total: 0, seen: 0, reviews: 0, correct: 0, lapses: 0, ease: [] };
+      const e = stats[c.tag];
+      e.total++; if (s.seen) e.seen++;
+      e.lapses += s.lapses; e.ease.push(s.ease);
+      s.reviews.forEach(r => { e.reviews++; if (r.g >= 2) e.correct++; });
+    });
+    const L = ["DECK EXPORT — " + m.name + " — " + today()];
+    if (m.examDate) L.push("Exam: " + m.examDate + " (" + dbet(today(), m.examDate) + " days away)");
+    L.push("Cards " + d.cards.length, "", "BY TAG");
+    Object.keys(stats).sort().forEach(t => {
+      const e = stats[t];
+      const acc = e.reviews ? Math.round(e.correct / e.reviews * 100) + "%" : "-";
+      const ease = e.ease.length ? (e.ease.reduce((a, b) => a + b, 0) / e.ease.length).toFixed(2) : "-";
+      L.push(t + " | cards " + e.total + " | seen " + e.seen + " | reviews " + e.reviews +
+        " | acc " + acc + " | lapses " + e.lapses + " | ease " + ease);
+    });
+    const weak = d.cards.map(c => ({ c: c, s: st(c) })).filter(x => x.s.lapses > 0)
+      .sort((a, b) => b.s.lapses - a.s.lapses).slice(0, 12);
+    L.push("", "WEAKEST CARDS");
+    weak.forEach(x => L.push("[x" + x.s.lapses + " lapses, ease " + x.s.ease.toFixed(2) + "] " + x.c.front.slice(0, 100)));
+    const fl = d.cards.filter(c => c.flagged);
+    if (fl.length) { L.push("", "FLAGGED FOR VERIFICATION"); fl.forEach(c => L.push("- " + c.front.slice(0, 100))); }
+    return L.join("\n");
+  }
+
+  /* ── views ───────────────────────────────────────────── */
+  function viewHome() {
+    const decks = S.index.decks.slice().sort((a, b) => {
+      const A1 = summary(a), B1 = summary(b);
+      return (A1.days === null ? 9999 : A1.days) - (B1.days === null ? 9999 : B1.days) || B1.due - A1.due;
+    });
+    const totalDue = S.index.decks.reduce((n, d) => n + summary(d).due, 0);
+    const streak = (S.index.streak && S.index.streak.count) || 0;
+    const hist = {}; ((S.index.streak && S.index.streak.history) || []).forEach(d => hist[d] = 1);
+
+    let h = '<div class="rise">';
+    h += '<header style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:22px">' +
+      '<div><h1 style="font-size:28px;font-weight:600;letter-spacing:-.02em;margin:0">Flashcard App</h1>' +
+      '<p style="color:var(--muted);font-size:13.5px;margin:5px 0 0">' +
+      (totalDue > 0 ? totalDue + " card" + (totalDue === 1 ? "" : "s") + " due across your decks" : "Nothing due — you're clear for today") +
+      (lastSync ? ' · synced ' + lastSync.toTimeString().slice(0, 5) : "") +
+      '</p></div>' +
+      '<div style="display:flex;gap:6px">' +
+      '<button class="btn" onclick="__RR.refresh()" aria-label="Refresh from storage" title="Refresh from storage" style="padding:10px 13px">⟳</button>' +
+      '<button class="btn" onclick="__RR.theme()" aria-label="Toggle colour scheme" style="padding:10px 13px">' +
+      (S.theme === "dark" ? "☀" : "☾") + '</button></div></header>';
+
+    if (BK.name !== "claude") {
+      const bad = BK.name === "none";
+      h += '<div class="card" style="margin-bottom:14px;border-left:3px solid ' +
+        (bad ? "var(--bad)" : "var(--warn)") + '">' +
+        '<b style="font-size:14px;display:block;margin-bottom:4px;color:' + (bad ? "var(--bad)" : "var(--warn)") + '">' +
+        (bad ? "Nothing is being saved" : "Saving to this browser only") + '</b>' +
+        '<span style="font-size:13px;color:var(--muted);line-height:1.5">' +
+        (bad
+          ? "Neither Claude storage nor browser storage is available here. Cards will vanish when you close this. Export a backup before you leave."
+          : "Claude's storage is unavailable, so cards are kept in this browser's local storage. They persist on this device but do not follow you to another one — use Backup and Restore for that.") +
+        '</span></div>';
+    }
+    h += '<div class="card" style="margin-bottom:18px;display:flex;align-items:center;gap:16px;padding:16px">' +
+      '<div><div style="font-family:var(--mono);font-size:28px;line-height:1;color:' + (streak ? "var(--accent)" : "var(--muted)") + '">' +
+      streak + '</div><div style="font-size:11.5px;color:var(--muted);margin-top:4px">day streak</div></div>' +
+      '<div style="display:flex;gap:3px;flex-wrap:wrap;flex:1">';
+    for (let i = 27; i >= 0; i--) {
+      const d = addDays(today(), -i), on = hist[d];
+      h += '<div title="' + d + '" style="width:13px;height:13px;border-radius:3px;background:' +
+        (on ? "var(--accent)" : "var(--bg)") + ';border:1px solid ' + (on ? "var(--accent)" : "var(--line)") + '"></div>';
+    }
+    h += '</div></div>';
+
+    h += '<div class="deckgrid" style="display:grid;gap:12px">';
+    decks.forEach(d => {
+      const s = summary(d);
+      const urgent = s.days !== null && s.days <= 7;
+      h += '<div class="card deckrow row" onclick="__RR.go(\'deck\',\'' + d.id + '\')">' +
+        ring(s.due, Math.max(s.due, 20), 54, 5, s.due ? "var(--accent)" : "var(--line)", s.due || "✓") +
+        '<div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:600;letter-spacing:-.01em">' + esc(d.name) + '</div>' +
+        '<div style="font-size:13px;color:var(--muted);margin-top:3px">' +
+        (s.total === 0 ? "Empty — add cards to begin" : s.total + " cards · " + s.fresh + " new · " + s.seen + " in rotation") +
+        '</div></div>' +
+        (s.days !== null ? '<span class="tag" style="color:' + (urgent ? "var(--bad)" : "var(--muted)") + '">' +
+          (s.days > 0 ? s.days + "d" : s.days === 0 ? "today" : "past") + '</span>' : "") +
+        '<span style="color:var(--muted);font-size:18px">›</span></div>';
+    });
+    h += '</div>';
+
+    h += '<div style="margin-top:16px">';
+    if (S.adding) {
+      h += '<div class="card"><input id="newDeckName" placeholder="Deck name" style="margin-bottom:12px">' +
+        '<div style="display:flex;gap:8px"><button class="btn solid" onclick="__RR.createDeck()">Create deck</button>' +
+        '<button class="btn ghost" onclick="__RR.cancelAdd()">Cancel</button></div></div>';
+    } else {
+      h += '<button class="btn full" onclick="__RR.addDeck()">+ New deck</button>';
+    }
+    h += '</div></div>';
+    return h;
+  }
+
+  function viewDeck() {
+    const m = meta(); if (!m) return viewHome();
+    let h = '<div class="rise">';
+    h += '<button onclick="__RR.go(\'home\')" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:14px;padding:6px 0;margin-bottom:10px">‹ All decks</button>';
+    h += '<h1 style="font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0 0 14px">' + esc(m.name) + '</h1>';
+    h += '<nav class="tabs">';
+    [["study", "Study"], ["cards", "Cards"], ["progress", "Progress"], ["add", "Add cards"], ["settings", "Settings"]]
+      .forEach(t => { h += '<button class="' + (S.tab === t[0] ? "on" : "") + '" onclick="__RR.tab(\'' + t[0] + '\')">' + t[1] + '</button>'; });
+    h += '</nav>';
+    h += S.tab === "study" ? viewStudy()
+      : S.tab === "cards" ? viewCards()
+        : S.tab === "progress" ? viewProgress()
+          : S.tab === "add" ? viewAdd() : viewSettings();
+    return h + '</div>';
+  }
+
+  function viewStudy() {
+    const d = data(), m = meta(), t = today();
+    const st = c => d.states[c.id] || nstate();
+
+    if (S.session && S.session.done) return viewSummary();
+
+    if (!S.session) {
+      if (!d.cards.length) return '<div class="card" style="text-align:center;padding:36px">' +
+        '<p style="font-size:16px;margin:0 0 6px">This deck is empty.</p>' +
+        '<p class="sub" style="margin:0">Open <strong style="color:var(--ink)">Add cards</strong> to paste a batch or write one yourself.</p></div>';
+
+      const due = d.cards.filter(c => st(c).seen && st(c).due <= t).length;
+      const fresh = d.cards.filter(c => !st(c).seen).length;
+      const nothing = !due && !fresh;
+      const upcoming = d.cards.map(c => st(c)).filter(s => s.seen && s.due > t).map(s => s.due).sort()[0];
+      const tags = Object.keys(d.cards.reduce((o, c) => (o[c.tag] = 1, o), {})).sort();
+
+      let h = '<div class="card"><div style="display:flex;gap:26px;margin-bottom:18px">';
+      [["Due", due, "var(--accent)"], ["New", Math.min(fresh, m.newPerDay), "var(--good)"], ["Total", d.cards.length, "var(--muted)"]]
+        .forEach(x => {
+          h += '<div><div style="font-family:var(--mono);font-size:26px;line-height:1;color:' + x[2] + '">' + x[1] + '</div>' +
+            '<div style="font-size:11.5px;color:var(--muted);margin-top:5px">' + x[0] + '</div></div>';
+        });
+      h += '</div>';
+      if (nothing && !S.cram) h += '<p class="sub">Nothing due today. Next review ' + (upcoming || "—") + '. Cram mode still works.</p>';
+      h += '<label style="display:flex;align-items:center;gap:10px;font-size:14px;color:var(--muted);cursor:pointer;margin-bottom:14px;min-height:44px">' +
+        '<input type="checkbox" ' + (S.cram ? "checked" : "") + ' onchange="__RR.setCram(this.checked)"> Cram mode — drill freely without changing scheduling</label>';
+      if (S.cram) {
+        h += '<select onchange="__RR.setCramTag(this.value)" style="margin-bottom:12px"><option value="all">Everything in this deck</option>';
+        tags.forEach(x => { h += '<option ' + (S.cramTag === x ? "selected" : "") + '>' + esc(x) + '</option>'; });
+        h += '</select>';
+      }
+      h += '<button class="btn solid full" ' + (nothing && !S.cram ? "disabled" : "") + ' onclick="__RR.start()">' +
+        (S.cram ? "Start cram session" : "Start session") + '</button></div>';
+      return h;
+    }
+
+    const ss = S.session, card = ss.queue[ss.i];
+    if (!card) return "";
+    const pr = card.priority === "high" ? "var(--bad)" : card.priority === "low" ? "var(--muted)" : "var(--accent)";
+
+    let h = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">' +
+      '<div class="bar" style="flex:1;height:4px"><i style="width:' + (ss.i / ss.queue.length * 100) + '%;background:var(--accent)"></i></div>' +
+      '<span style="font-family:var(--mono);font-size:12.5px;color:var(--muted)">' + (ss.i + 1) + '/' + ss.queue.length + '</span>' +
+      '<button onclick="__RR.endSession()" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:8px">End</button></div>';
+
+    h += '<div class="flip-outer" id="flipOuter"><div class="flip-inner" id="flipInner">' +
+      '<div class="face" style="border-left:3px solid ' + pr + '">' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px"><span class="tag">' + esc(card.tag) + '</span>' +
+      (card.priority === "high" ? '<span class="tag" style="color:var(--bad)">high yield</span>' : "") +
+      (card.flagged ? '<span class="tag" style="color:var(--warn)">⚑ verify</span>' : "") + '</div>' +
+      '<p class="qt txt" style="font-size:var(--fq);line-height:1.55;margin:0">' + esc(card.front) + '</p>' +
+      '<div style="flex:1">' + imgTag(card.imgF, "study") + '</div>' +
+      '<button class="btn full" style="margin-top:18px" onclick="__RR.flip()">Reveal</button></div>' +
+      '<div class="face back" style="overflow-y:auto;-webkit-overflow-scrolling:touch">' +
+      '<p class="qt txt" style="font-size:15px;line-height:1.5;color:var(--muted);margin:0 0 14px">' + esc(card.front) + '</p>' +
+      '<div style="height:1px;background:var(--line);margin-bottom:14px"></div>' +
+      '<p class="qt txt" style="font-size:var(--fa);line-height:1.6;margin:0">' + esc(card.back) + '</p>' +
+      '<div style="flex:1">' + imgTag(card.imgB, "study") + '</div>' +
+      (card.source ? '<p style="font-family:var(--mono);font-size:11.5px;color:var(--muted);margin:16px 0 0">source · ' + esc(card.source) + '</p>' : "") +
+      '</div></div></div>';
+
+    h += '<div id="gradeRow" style="margin-top:14px;display:none"><div class="grades">';
+    [["Again", "var(--bad)"], ["Hard", "var(--warn)"], ["Good", "var(--accent)"], ["Easy", "var(--good)"]].forEach((x, i) => {
+      h += '<button onclick="__RR.grade(' + i + ')" style="color:' + x[1] + ';border:1px solid ' + x[1] + '">' + x[0] +
+        '<span style="opacity:.45;font-family:var(--mono);font-weight:400"> ' + (i + 1) + '</span></button>';
+    });
+    h += '</div><p style="text-align:center;font-size:12px;color:var(--muted);margin:10px 0 0">Keys 1–4, or swipe the card left for Again, right for Good</p></div>';
+    return h;
+  }
+
+  function viewSummary() {
+    const log = S.session.log, total = log.length;
+    const right = log.filter(l => l.g >= 2).length;
+    const acc = total ? Math.round(right / total * 100) : 0;
+    const byTag = {};
+    log.forEach(l => {
+      byTag[l.card.tag] = byTag[l.card.tag] || { n: 0, ok: 0 };
+      byTag[l.card.tag].n++; if (l.g >= 2) byTag[l.card.tag].ok++;
+    });
+    const weak = Object.keys(byTag).map(t => [t, byTag[t]])
+      .filter(x => x[1].n >= 2 && x[1].ok / x[1].n < .7)
+      .sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n);
+    const missed = log.filter(l => l.g === 0);
+    const col = acc >= 85 ? "var(--good)" : acc >= 65 ? "var(--warn)" : "var(--bad)";
+
+    let h = '<div class="rise" style="display:grid;gap:14px">';
+    h += '<div class="card" style="text-align:center;padding:28px">' +
+      '<div style="display:grid;place-items:center;margin-bottom:14px">' + ring(acc, 100, 110, 8, col, acc + "%") + '</div>' +
+      '<p style="font-size:16px;margin:0 0 4px">' + total + ' cards reviewed</p>' +
+      '<p style="color:var(--muted);font-size:13.5px;margin:0">' +
+      (acc >= 85 ? "Strong session. The intervals will stretch out."
+        : acc >= 65 ? "Reasonable. The misses will come back sooner."
+          : "Rough session — that's the algorithm doing its job, not a verdict on you.") + '</p></div>';
+
+    if (weak.length) {
+      h += '<div class="card"><h3 class="lbl">WEAKEST TOPICS THIS SESSION</h3>';
+      weak.forEach(x => {
+        h += '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px">' +
+          '<span>' + esc(x[0]) + '</span><span style="font-family:var(--mono);color:var(--bad)">' + x[1].ok + '/' + x[1].n + '</span></div>' +
+          '<div class="bar" style="height:5px"><i style="width:' + (x[1].ok / x[1].n * 100) + '%;background:var(--bad)"></i></div></div>';
+      });
+      h += '</div>';
+    }
+    if (missed.length) {
+      h += '<div class="card"><h3 class="lbl">WORTH A SECOND LOOK</h3>';
+      missed.slice(0, 6).forEach(l => { h += '<p class="qt txt" style="font-size:14.5px;margin:0 0 9px;line-height:1.5">' + esc(l.card.front) + '</p>'; });
+      h += '</div>';
+    }
+    h += '<div style="display:flex;gap:8px"><button class="btn solid" onclick="__RR.closeSummary()">Done</button>' +
+      '<button class="btn" onclick="__RR.again()">Another round</button></div></div>';
+    return h;
+  }
+
+  function viewProgress() {
+    const d = data(), m = meta();
+    if (!d.cards.length) return '<div class="card sub" style="margin:0">Nothing to chart yet — add some cards first.</div>';
+    const st = c => d.states[c.id] || nstate();
+    const stats = {};
+    d.cards.forEach(c => {
+      const s = st(c);
+      if (!stats[c.tag]) stats[c.tag] = { total: 0, seen: 0, reviews: 0, correct: 0, lapses: 0 };
+      const e = stats[c.tag];
+      e.total++; if (s.seen) e.seen++; e.lapses += s.lapses;
+      s.reviews.forEach(r => { e.reviews++; if (r.g >= 2) e.correct++; });
+    });
+    const n = m.examDate ? Math.max(1, Math.min(45, dbet(today(), m.examDate))) : 14;
+    const fc = [];
+    for (let k = 0; k < n; k++) {
+      const day = addDays(today(), k);
+      fc.push({ d: day, count: d.cards.filter(c => { const s = st(c); return s.seen && (k === 0 ? s.due <= day : s.due === day); }).length });
+    }
+    const maxF = Math.max(10, ...fc.map(f => f.count));
+
+    let h = '<div style="display:grid;gap:14px">';
+    h += '<div class="card"><h3 class="lbl" style="margin-bottom:4px">REVIEW LOAD</h3>' +
+      '<p class="sub">Scheduled reviews per day' + (m.examDate ? " until the exam" : " over the next fortnight") +
+      '. A floor, not a ceiling — today\'s failures land again tomorrow.</p>' +
+      '<div style="display:flex;align-items:flex-end;gap:2px;height:100px">';
+    fc.forEach((f, k) => {
+      h += '<div title="' + f.d + ': ' + f.count + '" style="flex:1;height:' + (f.count / maxF * 100) + '%;min-height:' +
+        (f.count ? 3 : 1) + 'px;border-radius:3px 3px 0 0;opacity:' + (k === 0 ? 1 : .75) + ';background:' +
+        (f.count > 40 ? "var(--bad)" : f.count > 20 ? "var(--warn)" : "var(--accent)") + '"></div>';
+    });
+    h += '</div><div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--muted);margin-top:7px">' +
+      '<span>today</span><span>peak ' + maxF + '/day</span><span>' + (m.examDate ? "exam" : "+14d") + '</span></div></div>';
+
+    h += '<div class="card"><h3 class="lbl">ACCURACY BY TAG</h3>';
+    Object.keys(stats).sort().forEach(t => {
+      const e = stats[t];
+      const acc = e.reviews ? Math.round(e.correct / e.reviews * 100) : null;
+      const col = acc === null ? "var(--line)" : acc >= 85 ? "var(--good)" : acc >= 65 ? "var(--warn)" : "var(--bad)";
+      h += '<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px;gap:10px">' +
+        '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(t) + '</span>' +
+        '<span style="font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap">' +
+        e.seen + '/' + e.total + ' · ' + (acc === null ? "—" : acc + "%") + '</span></div>' +
+        '<div class="bar"><i style="width:' + (acc || 0) + '%;background:' + col + '"></i></div></div>';
+    });
+    h += '</div>';
+
+    const weak = d.cards.map(c => ({ c: c, s: st(c) })).filter(x => x.s.lapses > 0)
+      .sort((a, b) => b.s.lapses - a.s.lapses || a.s.ease - b.s.ease).slice(0, 10);
+    if (weak.length) {
+      h += '<div class="card"><h3 class="lbl">CARDS YOU KEEP FAILING</h3>';
+      weak.forEach(x => {
+        h += '<div style="display:flex;gap:11px;margin-bottom:9px">' +
+          '<span style="font-family:var(--mono);font-size:12px;color:var(--bad);min-width:28px">×' + x.s.lapses + '</span>' +
+          '<span class="qt txt" style="font-size:14px;line-height:1.45">' + esc(x.c.front) + '</span></div>';
+      });
+      h += '</div>';
+    }
+
+    h += '<div class="card"><h3 class="lbl" style="margin-bottom:4px">EXPORT</h3>' +
+      '<p class="sub">Paste this into the chat and Claude can tell you where you\'re weak and write cards for the gaps.</p>' +
+      '<button class="btn solid" onclick="__RR.exportStats()">Copy export for Claude</button>' + exportArea() + '</div>';
+    return h + '</div>';
+  }
+
+  function slotUI(slot, label, existing) {
+    const p = S.pend[slot];
+    let body;
+    if (p && p !== "REMOVE") {
+      body = '<img class="cimg prev" src="' + p + '" alt="preview">' +
+        '<button class="btn ghost mini" onclick="__RR.undoImg(\'' + slot + '\')">Discard</button>';
+    } else if (existing && p !== "REMOVE") {
+      body = '<img class="cimg thumb" data-img="' + existing + '" alt="attached">' +
+        '<span style="font-size:12.5px;color:var(--muted)">attached</span>' +
+        '<button class="btn ghost mini" style="color:var(--bad)" onclick="__RR.clearImg(\'' + slot + '\')">Remove</button>';
+    } else if (p === "REMOVE") {
+      body = '<span style="font-size:12.5px;color:var(--bad)">will be removed on save</span>' +
+        '<button class="btn ghost mini" onclick="__RR.undoImg(\'' + slot + '\')">Undo</button>';
+    } else body = "";
+    return '<div class="imgrow"><label class="pick">' + label +
+      '<input type="file" accept="image/*" onchange="__RR.pick(\'' + slot + '\',this)"></label>' + body + '</div>';
+  }
+
+  function exportArea() {
+    if (!S.exportText) return "";
+    return '<textarea id="exportArea" readonly rows="9" style="margin-top:12px;font-family:var(--mono);font-size:12px;resize:vertical">' +
+      esc(S.exportText) + '</textarea>' +
+      '<button class="btn" style="margin-top:8px" onclick="__RR.copyOut()">Copy to clipboard</button>' +
+      '<p class="sub" style="margin:8px 0 0">If the clipboard button does nothing, select the text above and copy it manually.</p>';
+  }
+
+  function msgBlock() {
+    if (!S.msg) return "";
+    const m = S.msg;
+    let h = '<div style="margin-top:12px;font-size:13.5px">';
+    const parts = [];
+    if (m.added) parts.push(m.added + " added");
+    if (m.updated) parts.push(m.updated + " repaired");
+    if (m.same) parts.push(m.same + " already correct");
+    h += '<p style="margin:0;color:' + (m.added || m.updated ? "var(--good)" : "var(--muted)") + '">' +
+      (parts.length ? parts.join(" · ") : "Nothing changed") + '</p>';
+    (m.errors || []).forEach(e => { if (e) h += '<p style="margin:4px 0 0;color:var(--muted)">' + esc(e) + '</p>'; });
+    return h + '</div>';
+  }
+
+  function viewAdd() {
+    const d = data();
+    const tags = Object.keys(d.cards.reduce((o, c) => (o[c.tag] = 1, o), {})).sort();
+    let h = '<div style="display:grid;gap:14px">';
+    h += '<div class="card"><h3 class="lbl" style="margin-bottom:4px">PASTE A BATCH</h3>' +
+      '<p class="sub">Q and A required. T tag, P priority, S source, F flag optional. Three dashes between cards. ' +
+      'Multi-line answers are kept whole, and a card whose question is already here has its answer <strong style="color:var(--ink)">replaced</strong> — ' +
+      'so re-pasting a corrected batch repairs the deck without touching review history.</p>' +
+      '<pre class="fmt">Q: The 4 Ts of PPH?\nA: • Tone\n• Tissue\n• Trauma\n• Thrombin\nT: PPH/4Ts\nP: high\nS: Isabelle\'s notes\n---</pre>' +
+      '<textarea id="importBox" rows="8" placeholder="Paste cards here" style="font-family:var(--mono);font-size:13px;resize:vertical;margin-bottom:12px"></textarea>' +
+      '<button class="btn solid" onclick="__RR.doImport()">Add / repair cards</button>' + msgBlock() + '</div>';
+
+    h += '<div class="card"><h3 class="lbl">WRITE ONE</h3>' +
+      '<input id="nFront" placeholder="Question" class="qt" style="margin-bottom:10px">' +
+      '<textarea id="nBack" rows="4" placeholder="Answer" class="qt" style="margin-bottom:10px;resize:vertical"></textarea>' +
+      '<input id="nTag" list="tagopts" placeholder="Tag (e.g. Early pregnancy/Ectopic)" style="font-family:var(--mono);font-size:14px;margin-bottom:10px">' +
+      '<datalist id="tagopts">' + tags.map(t => '<option value="' + esc(t) + '">').join("") + '</datalist>' +
+      '<div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">' +
+      '<select id="nPri" style="width:130px;font-family:var(--mono);font-size:14px"><option value="high">high</option><option value="normal" selected>normal</option><option value="low">low</option></select>' +
+      '<input id="nSrc" placeholder="source" style="font-family:var(--mono);font-size:14px;flex:1;min-width:140px"></div>' +
+      slotUI("n_f", "+ image on question", null) +
+      slotUI("n_b", "+ image on answer", null) +
+      '<p class="sub" style="margin:0 0 12px">Images are resized on the way in. You can also paste one straight from the clipboard while this tab is open — it lands on the question.</p>' +
+      '<button class="btn solid" onclick="__RR.addOne()">Add card</button></div>';
+    return h + '</div>';
+  }
+
+  function viewCards() {
+    const d = data();
+    if (!d.cards.length) return '<div class="card sub" style="margin:0">No cards yet.</div>';
+    const tags = Object.keys(d.cards.reduce((o, c) => (o[c.tag] = 1, o), {})).sort();
+    const q = S.q.toLowerCase();
+    const list = d.cards.filter(c => (S.tagFilter === "all" || c.tag === S.tagFilter) &&
+      (!q || (c.front + " " + c.back).toLowerCase().indexOf(q) >= 0));
+
+    let h = '<div style="display:grid;gap:10px"><div style="display:flex;gap:8px;flex-wrap:wrap">' +
+      '<input id="searchBox" value="' + esc(S.q) + '" oninput="__RR.search(this.value)" placeholder="Search" style="flex:1;min-width:160px;background:var(--surface)">' +
+      '<select onchange="__RR.filter(this.value)" style="width:auto;font-family:var(--mono);font-size:13px;background:var(--surface)">' +
+      '<option value="all">All tags</option>';
+    tags.forEach(t => { h += '<option ' + (S.tagFilter === t ? "selected" : "") + '>' + esc(t) + '</option>'; });
+    h += '</select></div><p style="font-family:var(--mono);font-size:12px;color:var(--muted);margin:0">' + list.length + ' cards</p>';
+
+    list.forEach(c => {
+      const s = d.states[c.id] || nstate();
+      if (S.editing === c.id) {
+        h += '<div class="card" style="padding:15px;display:grid;gap:9px">' +
+          '<textarea id="eFront" rows="2" class="qt" style="resize:vertical">' + esc(c.front) + '</textarea>' +
+          '<textarea id="eBack" rows="5" class="qt" style="resize:vertical">' + esc(c.back) + '</textarea>' +
+          '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">' +
+          '<input id="eTag" value="' + esc(c.tag) + '" style="font-family:var(--mono);font-size:13px;flex:1;min-width:140px">' +
+          '<select id="ePri" style="width:auto;font-family:var(--mono);font-size:13px">' +
+          ["high", "normal", "low"].map(p => '<option ' + (c.priority === p ? "selected" : "") + '>' + p + '</option>').join("") + '</select>' +
+          '<label style="font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center">' +
+          '<input type="checkbox" id="eFlag" ' + (c.flagged ? "checked" : "") + '>flag</label></div>' +
+          slotUI("e_f", c.imgF ? "Replace question image" : "+ image on question", c.imgF) +
+          slotUI("e_b", c.imgB ? "Replace answer image" : "+ image on answer", c.imgB) +
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn solid" onclick="__RR.saveEdit(\'' + c.id + '\')">Save</button>' +
+          '<button class="btn ghost" onclick="__RR.cancelEdit()">Cancel</button>' +
+          '<span style="font-size:12px;color:var(--muted)">History is kept</span></div></div>';
+      } else {
+        const thumbs = (c.imgF ? '<img class="cimg thumb" data-img="' + c.imgF + '" alt="">' : "") +
+          (c.imgB ? '<img class="cimg thumb" data-img="' + c.imgB + '" alt="">' : "");
+        h += '<div class="card" style="padding:15px;border-left:3px solid ' + (c.flagged ? "var(--warn)" : "var(--line)") + '">' +
+          (thumbs ? '<div style="display:flex;gap:8px;margin-bottom:10px">' + thumbs + '</div>' : "") +
+          '<p class="qt txt" style="font-size:15px;margin:0 0 6px;line-height:1.5">' + esc(c.front) + '</p>' +
+          '<p class="qt txt" style="font-size:14px;color:var(--muted);margin:0 0 11px;line-height:1.5">' + esc(c.back) + '</p>' +
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12.5px">' +
+          '<span class="tag">' + esc(c.tag) + '</span>' +
+          (c.flagged ? '<span class="tag" style="color:var(--warn)">⚑</span>' : "") +
+          '<span style="font-family:var(--mono);font-size:11.5px;color:var(--muted)">' +
+          (s.seen ? "due " + s.due + " · ease " + s.ease.toFixed(2) + (s.lapses ? " · ×" + s.lapses : "") : "new") + '</span>' +
+          '<button onclick="__RR.edit(\'' + c.id + '\')" style="margin-left:auto;background:none;border:none;color:var(--accent);cursor:pointer;font-size:13px;padding:8px">Edit</button>' +
+          (S.confirming === c.id
+            ? '<span style="font-size:12.5px;color:var(--bad)">Delete for good?</span>' +
+              '<button onclick="__RR.del(\'' + c.id + '\')" class="btn danger mini">Yes, delete</button>' +
+              '<button onclick="__RR.cancelDel()" class="btn ghost mini">Keep</button>'
+            : '<button onclick="__RR.del(\'' + c.id + '\')" style="background:none;border:none;color:var(--bad);cursor:pointer;font-size:13px;padding:8px">Delete</button>') +
+          '</div></div>';
+      }
+    });
+    return h + '</div>';
+  }
+
+  function viewSettings() {
+    const m = meta(), d = data();
+    let h = '<div style="display:grid;gap:14px"><div class="card" style="display:grid;gap:16px">' +
+      '<div><label style="display:block;font-size:14px;margin-bottom:7px">Deck name</label>' +
+      '<input value="' + esc(m.name) + '" oninput="__RR.setMeta(\'name\',this.value)"></div>' +
+      '<div><label style="display:block;font-size:14px;margin-bottom:7px">Exam date</label>' +
+      '<input type="date" value="' + esc(m.examDate) + '" onchange="__RR.setMeta(\'examDate\',this.value)" style="width:auto;font-family:var(--mono)"></div>' +
+      '<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer">' +
+      '<input type="checkbox" ' + (m.clamp ? "checked" : "") + ' onchange="__RR.setMeta(\'clamp\',this.checked)" style="margin-top:3px">' +
+      '<span>Clamp intervals to the exam date<span style="display:block;font-size:12.5px;color:var(--muted);margin-top:4px;line-height:1.5">' +
+      'Guarantees every card is seen again before the exam. More daily reviews, slightly less durable afterwards. Turn it off once the exam is behind you and this becomes long-term revision.</span></span></label>' +
+      '<div><label style="display:block;font-size:14px;margin-bottom:7px">New cards per day</label>' +
+      '<input type="number" min="1" max="200" value="' + m.newPerDay + '" onchange="__RR.setMeta(\'newPerDay\',Math.max(1,Number(this.value)||1))" style="width:100px;font-family:var(--mono)"></div></div>';
+
+    h += '<div class="card"><h3 class="lbl" style="margin-bottom:4px">BACKUP</h3>' +
+      '<p class="sub">Everything in this deck as text, including review history. The only real backup — keep it somewhere. Images are not included, so keep the originals too.</p>' +
+      '<button class="btn solid" onclick="__RR.exportBackup()">Copy backup</button>' + exportArea() + '</div>';
+
+    h += '<div class="card"><h3 class="lbl" style="margin-bottom:4px">RESTORE INTO THIS DECK</h3>' +
+      '<p class="sub">Paste backup text from another device. Cards are matched on the question, so nothing duplicates — new ones are added, existing ones are updated, and review history is kept from whichever copy has more of it. Images don\'t travel; re-attach those.</p>' +
+      '<textarea id="restoreBox" rows="6" placeholder="Paste backup text here" style="font-family:var(--mono);font-size:12px;resize:vertical;margin-bottom:12px"></textarea>' +
+      '<button class="btn solid" onclick="__RR.restore()">Restore</button>' + msgBlock() + '</div>';
+
+    h += '<div class="card"><h3 class="lbl" style="margin-bottom:4px">STORAGE CHECK</h3>' +
+      '<p class="sub">If cards aren\'t sticking, run this and send me the result. It tries each call signature and reports the actual error.</p>' +
+      '<button class="btn" onclick="__RR.storageCheck()">Run storage check</button>' + exportArea() + '</div>';
+
+    h += '<div class="card"><h3 class="lbl" style="margin-bottom:10px">DANGER ZONE</h3>' +
+      (S.confirming === "deck"
+        ? '<p class="sub" style="color:var(--bad)">Delete "' + esc(m.name) + '" and all ' + d.cards.length +
+          ' cards, including review history? This cannot be undone.</p>' +
+          '<div style="display:flex;gap:8px"><button class="btn danger" onclick="__RR.delDeck()">Yes, delete the deck</button>' +
+          '<button class="btn ghost" onclick="__RR.cancelDel()">Cancel</button></div>'
+        : '<button class="btn danger" onclick="__RR.delDeck()">Delete this deck</button>') +
+      '</div>';
+    return h + '</div>';
+  }
+
+  /* ── render ──────────────────────────────────────────── */
+  function renderBody() {
+    const el = document.getElementById("body");
+    if (!el) return;
+    el.innerHTML = S.route === "home" ? viewHome() : viewDeck();
+    attach();
+  }
+  function render() {
+    root.className = S.theme === "light" ? "light" : "";
+    root.innerHTML = '<div class="wrap"><div id="body">' +
+      (S.route === "home" ? viewHome() : viewDeck()) + '</div></div>' +
+      (S.toast ? '<div class="toast" onclick="__RR.dismiss()">' + esc(S.toast) + '</div>' : "");
+    attach();
+  }
+
+  function attach() {
+    fillImages();
+    const inner = document.getElementById("flipInner");
+    if (inner && S.flipped) {
+      inner.classList.add("flipped");
+      const g = document.getElementById("gradeRow"); if (g) g.style.display = "block";
+    }
+    const outer = document.getElementById("flipOuter");
+    if (outer) {
+      let x0 = null, y0 = null, dx = 0, lock = null;
+      outer.ontouchstart = e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; lock = null; };
+      outer.ontouchmove = e => {
+        if (x0 === null || !S.flipped) return;
+        const cx = e.touches[0].clientX - x0, cy = e.touches[0].clientY - y0;
+        // let vertical scrolling win on a long answer
+        if (lock === null && (Math.abs(cx) > 8 || Math.abs(cy) > 8)) lock = Math.abs(cx) > Math.abs(cy) ? "x" : "y";
+        if (lock !== "x") return;
+        dx = cx;
+        inner.style.transform = "rotateY(180deg) translateX(" + (-dx) + "px)";
+        inner.style.opacity = 1 - Math.min(.5, Math.abs(dx) / 300);
+      };
+      outer.ontouchend = () => {
+        if (S.flipped && lock === "x" && Math.abs(dx) > 90) { A.grade(dx > 0 ? 2 : 0); }
+        else if (inner) { inner.style.transform = ""; inner.style.opacity = 1; }
+        x0 = null; y0 = null; dx = 0; lock = null;
+      };
+    }
+    const sb = document.getElementById("searchBox");
+    if (sb && document.activeElement !== sb && S.q) { sb.focus(); sb.setSelectionRange(S.q.length, S.q.length); }
+    const nd = document.getElementById("newDeckName");
+    if (nd && S.adding) nd.focus();
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") reloadAll(false);
+  });
+  window.addEventListener("focus", () => reloadAll(false));
+
+  document.addEventListener("paste", e => {
+    if (S.route !== "deck") return;
+    const slot = S.editing ? "e_f" : S.tab === "add" ? "n_f" : null;
+    if (!slot) return;
+    const items = (e.clipboardData && e.clipboardData.items) || [];
+    for (const it of items) {
+      if (it.type && it.type.indexOf("image/") === 0) {
+        const f = it.getAsFile();
+        if (f) { e.preventDefault(); processFile(f, d => { S.pend[slot] = d; render(); }); }
+        return;
+      }
+    }
+  });
+
+  document.addEventListener("keydown", e => {
+    if (!S.session || S.session.done) return;
+    const tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); if (!S.flipped) A.flip(); return; }
+    if (S.flipped && ["1", "2", "3", "4"].indexOf(e.key) >= 0) A.grade(Number(e.key) - 1);
+  });
+
+  /* ── boot ────────────────────────────────────────────── */
+  (async function init() {
+    BK.name = await detectBackend();
+    let ix = await sget(IDX);
+    if (!ix) {
+      ix = { version: 3, theme: "dark", decks: [], streak: { count: 0, last: null, history: [] } };
+      STARTERS.forEach(s => {
+        const id = uid();
+        ix.decks.push({ id: id, name: s.name, examDate: s.examDate, clamp: true, newPerDay: s.newPerDay });
+        S.decks[id] = { cards: [], states: {} };
+      });
+      await sset(IDX, ix);
+      for (const id of Object.keys(S.decks)) await sset(dkey(id), S.decks[id]);
+    } else {
+      for (const d of ix.decks) S.decks[d.id] = (await sget(dkey(d.id))) || { cards: [], states: {} };
+    }
+    S.index = ix; S.theme = ix.theme || "dark";
+    render();
+  })();
+})();
+</script>
